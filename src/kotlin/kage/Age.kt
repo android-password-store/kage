@@ -46,6 +46,10 @@ import kage.utils.readFully
 /** Encrypts and decrypts data using the age file format. */
 public object Age {
   internal const val FILE_KEY_SIZE: Int = 16
+  private val pqcPolicy =
+    PqcPolicy(SystemPropertyAgeConfig) { message ->
+      java.util.logging.Logger.getLogger("kage.pqc").warning(message)
+    }
   private const val STREAM_NONCE_SIZE = 16
   private const val HMAC_SIZE = 32
   private const val KEY_FILE_SIZE_LIMIT = 1 shl 24 // 16 MiB
@@ -365,11 +369,15 @@ public object Age {
     val fileKey = generateFileKey()
     val stanzas = mutableListOf<AgeStanza>()
     var labels = emptyList<String>()
+    val insecureTypes = mutableListOf<String>()
 
     for (idx in 0 until recipients.size) {
       val recipient = requireNotNull(recipients[idx])
       val (s, l) = wrapWithLabels(recipient, fileKey)
       val sorted = l.sorted()
+      if (recipient !is ScryptRecipient && "postquantum" !in l) {
+        insecureTypes.add(recipient.javaClass.name)
+      }
       stanzas.addAll(s)
       if (idx == 0) {
         labels = sorted
@@ -380,6 +388,7 @@ public object Age {
       }
     }
 
+    pqcPolicy.check(insecureTypes, decrypt = false)
     return Pair(AgeHeader.withMac(stanzas, fileKey), fileKey)
   }
 
@@ -425,7 +434,17 @@ public object Age {
 
       unwrappedCandidate = true
       val calculatedMac = Primitives.headerMAC(fileKey, header)
-      if (MessageDigest.isEqual(header.mac, calculatedMac)) return fileKey
+      if (MessageDigest.isEqual(header.mac, calculatedMac)) {
+        val insecureTypes =
+          header.recipients
+            .map { it.type }
+            .filter {
+              it != ScryptRecipient.SCRYPT_STANZA_TYPE &&
+                it != MlKem768X25519Recipient.MLKEM768X25519_STANZA_TYPE
+            }
+        pqcPolicy.check(insecureTypes, decrypt = true)
+        return fileKey
+      }
     }
 
     if (unwrappedCandidate) throw IncorrectHMACException("bad header MAC")
