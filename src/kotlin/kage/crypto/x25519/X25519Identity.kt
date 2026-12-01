@@ -117,6 +117,9 @@ public class X25519Identity(secretKey: ByteArray, publicKey: ByteArray) : Identi
      *
      * @return new identity
      */
+    @Deprecated(
+      "X25519 keys are not post-quantum secure; generate an MlKem768X25519Identity instead"
+    )
     public fun new(): X25519Identity {
       val privateKey = ByteArray(POINT_SIZE)
       SecureRandom().nextBytes(privateKey)

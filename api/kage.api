@@ -16,6 +16,11 @@ public final class kage/Age {
 	public static final fun parseRecipients (Ljava/io/BufferedReader;)Ljava/util/List;
 }
 
+public abstract interface class kage/AgeConfig {
+	public abstract fun getPqcRequired ()Lkage/PqcRequired;
+	public abstract fun getPqcWarnings ()Lkage/PqcWarnings;
+}
+
 public abstract interface class kage/Identity {
 	public abstract fun unwrap (Ljava/util/List;)[B
 }
@@ -25,12 +30,36 @@ public final class kage/InjectedFileKeyIdentity : kage/Identity {
 	public fun unwrap (Ljava/util/List;)[B
 }
 
+public final class kage/PqcRequired : java/lang/Enum {
+	public static final field ALLOW_INSECURE Lkage/PqcRequired;
+	public static final field ALLOW_ONLY_DECRYPT Lkage/PqcRequired;
+	public static final field YES Lkage/PqcRequired;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lkage/PqcRequired;
+	public static fun values ()[Lkage/PqcRequired;
+}
+
+public final class kage/PqcWarnings : java/lang/Enum {
+	public static final field DEFAULT Lkage/PqcWarnings;
+	public static final field SILENCE_I_KNOW_ITS_NOT_SAFE Lkage/PqcWarnings;
+	public static final field VERBOSE Lkage/PqcWarnings;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lkage/PqcWarnings;
+	public static fun values ()[Lkage/PqcWarnings;
+}
+
 public abstract interface class kage/Recipient {
 	public abstract fun wrap ([B)Ljava/util/List;
 }
 
 public abstract interface class kage/RecipientWithLabels {
 	public abstract fun wrapWithLabels ([B)Lkotlin/Pair;
+}
+
+public final class kage/SystemPropertyAgeConfig : kage/AgeConfig {
+	public static final field INSTANCE Lkage/SystemPropertyAgeConfig;
+	public fun getPqcRequired ()Lkage/PqcRequired;
+	public fun getPqcWarnings ()Lkage/PqcWarnings;
 }
 
 public final class kage/crypto/mlkem/MlKem768X25519Identity : kage/Identity {
