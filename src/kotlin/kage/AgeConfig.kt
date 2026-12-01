@@ -15,56 +15,28 @@ public enum class PqcRequired {
   YES,
 }
 
-/** Controls warnings about encryption that is not known to be post-quantum secure. */
-public enum class PqcWarnings {
-  /** Emit a warning without recipient details. */
-  DEFAULT,
-  /** Include recipient or stanza types in warnings. */
-  VERBOSE,
-  /** Disable warnings. */
-  SILENCE_I_KNOW_ITS_NOT_SAFE,
-}
-
 /** Platform-independent access to age policy settings. */
 public interface AgeConfig {
   /** The required post-quantum policy. */
   public val pqcRequired: PqcRequired
-  /** The warning detail level. */
-  public val pqcWarnings: PqcWarnings
 }
 
-/** Reads age policy from JVM system properties on each access. Invalid values are rejected. */
+/** Reads age policy from the `kage.pqc.required` JVM system property on each access. */
 public object SystemPropertyAgeConfig : AgeConfig {
   override val pqcRequired: PqcRequired
     get() =
       System.getProperty("kage.pqc.required")?.let { PqcRequired.valueOf(it) }
         ?: PqcRequired.ALLOW_INSECURE
-
-  override val pqcWarnings: PqcWarnings
-    get() =
-      System.getProperty("kage.pqc.warnings")?.let { PqcWarnings.valueOf(it) }
-        ?: PqcWarnings.DEFAULT
 }
 
-internal class PqcPolicy(private val config: AgeConfig, private val warn: (String) -> Unit) {
-  fun check(insecureTypes: List<String>, decrypt: Boolean) {
-    if (insecureTypes.isEmpty()) return
+internal class PqcPolicy(private val config: AgeConfig) {
+  inline fun check(insecure: Boolean, decrypt: Boolean, insecureTypes: () -> List<String>) {
+    if (!insecure) return
     val required = config.pqcRequired
     if (required == PqcRequired.YES || (!decrypt && required == PqcRequired.ALLOW_ONLY_DECRYPT)) {
       throw IllegalStateException(
-        "Post-quantum security required; legacy or unknown recipient types: ${insecureTypes.distinct().joinToString()}"
+        "Post-quantum security required; legacy or unknown recipient types: ${insecureTypes().distinct().joinToString()}"
       )
-    }
-    when (config.pqcWarnings) {
-      PqcWarnings.SILENCE_I_KNOW_ITS_NOT_SAFE -> Unit
-      PqcWarnings.DEFAULT ->
-        warn(
-          "The encrypted file could be decrypted by a future quantum computer; see https://age-encryption.org/pq-warning"
-        )
-      PqcWarnings.VERBOSE ->
-        warn(
-          "The encrypted file could be decrypted by a future quantum computer; legacy or unknown recipient types: ${insecureTypes.distinct().joinToString()}; see https://age-encryption.org/pq-warning"
-        )
     }
   }
 }

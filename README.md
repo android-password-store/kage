@@ -45,12 +45,9 @@ Documentation for the latest tagged release can be found on [GitHub Pages](https
 
 Files encrypted to legacy X25519 or SSH keys may become decryptable by future quantum computers. Generate new ML-KEM-768-X25519 keys and re-encrypt existing files; see the [age post-quantum guidance](https://age-encryption.org/pq-warning). Password encryption is post-quantum secure.
 
-kage reads JVM system properties (not environment variables) on each operation:
+Set the JVM system property `kage.pqc.required` to `ALLOW_INSECURE` (default), `ALLOW_ONLY_DECRYPT`, or `YES`. The latter two reject encryption to legacy or unknown recipients; `YES` also rejects decryption of files with legacy or unknown stanzas. When an operation encounters a legacy or unknown type, kage reads this property and rejects invalid values. Allowed operations do not emit runtime warnings.
 
-- `kage.pqc.required`: `ALLOW_INSECURE` (default), `ALLOW_ONLY_DECRYPT`, or `YES`. The latter two reject encryption to legacy or unknown recipients; `YES` also rejects decryption of files with legacy or unknown stanzas.
-- `kage.pqc.warnings`: `DEFAULT` (default), `VERBOSE`, or `SILENCE_I_KNOW_ITS_NOT_SAFE`. Warnings use the `kage.pqc` Java logger; verbose warnings include recipient class or stanza types, not key material.
-
-Invalid property values are rejected. Custom recipients can assert post-quantum security by implementing `RecipientWithLabels` and returning the `postquantum` label. On decryption, unknown stanza types are conservatively considered insecure because labels are not stored in the file. These settings apply to operations through `Age`, not direct calls to recipient or identity methods.
+Custom recipients can assert post-quantum security by implementing `RecipientWithLabels` and returning the `postquantum` label. On decryption, unknown stanza types are conservatively considered insecure because labels are not stored in the file. This policy applies to operations through `Age`, not direct calls to recipient or identity methods.
 
 ## Benchmarks
 
