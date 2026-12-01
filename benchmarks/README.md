@@ -7,9 +7,9 @@ Run from the repository root with Java 17 or newer:
 ```
 
 JMH reports operations per second, with one complete API call per operation. Defaults
-are one thread, two JVM forks, three 1-second warmup iterations and five 1-second
+are one thread, one JVM fork, two 1-second warmup iterations and three 1-second
 measurement iterations per case, with a fixed 1 GiB heap. Results, including JVM
-metadata, scores and error estimates, go to `benchmarks/build/results/jmh/baseline.json`.
+metadata, scores and error estimates, go to `benchmarks/build/results/jmh/results.json`.
 There are no performance thresholds. Keep results alongside the Git revision and
 machine/OS details when comparing runs; use an idle machine and the same JDK.
 The full suite takes roughly 15 minutes, depending on the machine.
