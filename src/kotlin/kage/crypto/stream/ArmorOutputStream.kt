@@ -69,7 +69,7 @@ internal class ArmorOutputStream(private val dst: OutputStream) : OutputStream()
     } else {
       writeLine()
     }
-    dst.write((ArmorInputStream.FOOTER).toByteArray())
+    dst.write((ArmorInputStream.FOOTER + "\n").toByteArray())
     dst.close()
   }
 

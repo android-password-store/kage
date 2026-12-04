@@ -66,7 +66,7 @@ class EncryptOutputStreamTest {
 
       if (payload.isEmpty()) {
         assertThat(once.decodeToString())
-          .isEqualTo("${ArmorInputStream.HEADER}\n${ArmorInputStream.FOOTER}")
+          .isEqualTo("${ArmorInputStream.HEADER}\n${ArmorInputStream.FOOTER}\n")
         assertThat(ArmorInputStream(ByteArrayInputStream(once)).readAllBytes()).isEmpty()
       } else {
         assertThat(ArmorInputStream(ByteArrayInputStream(once)).readAllBytes()).isEqualTo(payload)
