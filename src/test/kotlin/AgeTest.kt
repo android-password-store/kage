@@ -55,6 +55,30 @@ class AgeTest {
     }
   }
 
+  @Test
+  fun encryptRejectsCustomRecipientWithMixedScryptStanzas() {
+    val scrypt = AgeStanza("scrypt", emptyList(), ByteArray(0))
+    val other = AgeStanza("other", emptyList(), ByteArray(0))
+    for (stanzas in listOf(listOf(scrypt, other), listOf(other, scrypt), listOf(scrypt, scrypt))) {
+      val recipient =
+        object : Recipient {
+          override fun wrap(fileKey: ByteArray): List<AgeStanza> = stanzas
+        }
+      assertThrows<InvalidScryptRecipientException> {
+        Age.encrypt(listOf(recipient), ByteArrayInputStream(ByteArray(0)))
+      }
+    }
+    val recipients =
+      listOf(scrypt, other).map { stanza ->
+        object : Recipient {
+          override fun wrap(fileKey: ByteArray): List<AgeStanza> = listOf(stanza)
+        }
+      }
+    assertThrows<InvalidScryptRecipientException> {
+      Age.encrypt(recipients, ByteArrayInputStream(ByteArray(0)))
+    }
+  }
+
   @Suppress("UNCHECKED_CAST")
   @Test
   fun encryptRejectsNullRecipientEntry() {

@@ -41,6 +41,9 @@ constructor(
    * @return decrypted file key
    */
   override fun unwrap(stanzas: List<AgeStanza>): ByteArray {
+    if (stanzas.size != 1 && stanzas.any { it.type == ScryptRecipient.SCRYPT_STANZA_TYPE }) {
+      throw ScryptIdentityException("an scrypt stanza must be the only recipient")
+    }
     return multiUnwrap(::unwrapSingle, stanzas)
   }
 

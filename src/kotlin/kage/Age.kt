@@ -383,6 +383,10 @@ public object Age {
       }
     }
 
+    if (stanzas.size != 1 && stanzas.any { it.type == ScryptRecipient.SCRYPT_STANZA_TYPE }) {
+      throw InvalidScryptRecipientException("an scrypt stanza must be the only recipient")
+    }
+
     // All recipients have the same labels after the compatibility check above.
     pqcPolicy.check(hasNonScryptRecipient && "postquantum" !in labels, decrypt = false) {
       recipients.mapNotNull { if (it is ScryptRecipient) null else it.javaClass.name }
