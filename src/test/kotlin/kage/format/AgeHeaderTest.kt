@@ -47,7 +47,7 @@ class AgeHeaderTest {
 
   @Test
   fun testFooter() {
-    val footerLine = "--- gxhoSa5BciRDt8lOpYNcx4EYtKpS0CJ06F3ZwN82VaM"
+    val footerLine = "--- gxhoSa5BciRDt8lOpYNcx4EYtKpS0CJ06F3ZwN82VaM\n"
 
     val reader = footerLine.byteInputStream().buffered()
 
@@ -58,8 +58,18 @@ class AgeHeaderTest {
   }
 
   @Test
+  fun rejectsUnterminatedFooterAndWrongMacLengths() {
+    val mac = "gxhoSa5BciRDt8lOpYNcx4EYtKpS0CJ06F3ZwN82VaM"
+    for (footer in listOf("--- $mac", "--- AAAA\n", "--- ${"A".repeat(44)}\n")) {
+      assertThrows<InvalidFooterException> {
+        AgeHeader.parseFooter(footer.byteInputStream().buffered())
+      }
+    }
+  }
+
+  @Test
   fun testFooterWithoutMac() {
-    val footerLine = "--- "
+    val footerLine = "--- \n"
 
     val reader = footerLine.byteInputStream().buffered()
 
@@ -115,9 +125,11 @@ class AgeHeaderTest {
     input.append(stanza)
     input.append("--- ").append("A".repeat(100)).append('\n')
 
-    assertThrows<InvalidFooterException> {
-      AgeHeader.parse(input.toString().byteInputStream().buffered())
-    }
+    val exception =
+      assertThrows<InvalidFooterException> {
+        AgeHeader.parse(input.toString().byteInputStream().buffered())
+      }
+    assertThat(exception.message).contains("maximum size")
   }
 
   private fun testStanza(body: ByteArray): String {
@@ -133,9 +145,11 @@ class AgeHeaderTest {
   fun rejectsOverlongFooterLine() {
     val input = "--- " + "A".repeat(65_536)
 
-    assertThrows<InvalidFooterException> {
-      AgeHeader.parseFooter(input.byteInputStream().buffered())
-    }
+    val exception =
+      assertThrows<InvalidFooterException> {
+        AgeHeader.parseFooter(input.byteInputStream().buffered())
+      }
+    assertThat(exception.message).contains("maximum length")
   }
 
   @Test

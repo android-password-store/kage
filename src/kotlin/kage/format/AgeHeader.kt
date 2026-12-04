@@ -19,6 +19,7 @@ import kage.format.ParseUtils.splitArgs
 import kage.utils.HeaderByteBudget
 import kage.utils.HeaderTooLargeException
 import kage.utils.LineTooLongException
+import kage.utils.UnterminatedLineException
 import kage.utils.decodeBase64
 import kage.utils.encodeBase64
 import kage.utils.readFully
@@ -153,9 +154,13 @@ public class AgeHeader(public val recipients: List<AgeStanza>, public val mac: B
     ): ByteArray {
       val footerLine =
         try {
-          readHeaderLine(reader, budget)
-        } catch (e: InvalidRecipientException) {
+          reader.readLine(MAX_HEADER_LINE_BYTES, budget, requireNewline = true)
+        } catch (e: HeaderTooLargeException) {
+          throw InvalidFooterException("Header exceeds the maximum size", e)
+        } catch (e: LineTooLongException) {
           throw InvalidFooterException("Footer line exceeds the maximum length", e)
+        } catch (e: UnterminatedLineException) {
+          throw InvalidFooterException("Footer line is not terminated", e)
         } ?: throw InvalidFooterException("Footer line is empty")
       return parseFooterLine(footerLine)
     }
@@ -177,7 +182,9 @@ public class AgeHeader(public val recipients: List<AgeStanza>, public val mac: B
       if (args.size != 1 || args.first().isEmpty())
         throw InvalidFooterException("Footer line does not contain MAC")
 
-      return args.first().decodeBase64()
+      val mac = args.first().decodeBase64()
+      if (mac.size != 32) throw InvalidFooterException("Footer MAC must be 32 bytes")
+      return mac
     }
 
     internal fun withMac(stanzas: List<AgeStanza>, fileKey: ByteArray): AgeHeader {
