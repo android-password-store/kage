@@ -1,0 +1,50 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  schedule:
+    - cron: '23 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze Kotlin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Set up JDK
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version-file: .java-version
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      with:
+        validate-wrappers: true
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
+      with:
+        languages: java-kotlin
+        build-mode: manual
+
+    - name: Compile library
+      run: ./gradlew --no-daemon --no-configuration-cache --no-build-cache -Pkotlin.compiler.execution.strategy=in-process clean :classes
+
+    - name: Analyze
+      uses: github/codeql-action/analyze@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
