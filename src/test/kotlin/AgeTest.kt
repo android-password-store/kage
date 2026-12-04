@@ -17,6 +17,7 @@ import kage.crypto.stream.RandomAccessSource
 import kage.crypto.x25519.X25519
 import kage.crypto.x25519.X25519Identity
 import kage.crypto.x25519.X25519Recipient
+import kage.errors.InvalidArbitraryStringException
 import kage.errors.InvalidNonceException
 import kage.errors.InvalidRecipientException
 import kage.errors.InvalidScryptRecipientException
@@ -52,6 +53,57 @@ class AgeTest {
   fun encryptRejectsEmptyRecipientList() {
     assertThrows<NoRecipientsException> {
       Age.encrypt(emptyList(), ByteArrayInputStream(ByteArray(0)))
+    }
+  }
+
+  @Test
+  fun encryptRejectsInvalidCustomStanzas() {
+    fun recipient(stanzas: List<AgeStanza>) =
+      object : Recipient {
+        override fun wrap(fileKey: ByteArray): List<AgeStanza> = stanzas
+      }
+    assertThrows<NoRecipientsException> {
+      Age.encrypt(listOf(recipient(emptyList())), ByteArrayInputStream(ByteArray(0)))
+    }
+    val output = ByteArrayOutputStream()
+    assertThrows<NoRecipientsException> {
+      Age.encryptStream(listOf(recipient(emptyList())), ByteArrayInputStream(ByteArray(0)), output)
+    }
+    assertThat(output.size()).isEqualTo(0)
+    for (token in listOf("", "a b", "a\nb", "é", "\u007f")) {
+      for (stanza in
+        listOf(
+          AgeStanza(token, emptyList(), ByteArray(0)),
+          AgeStanza("custom", listOf(token), ByteArray(0)),
+        )) {
+        assertThrows<InvalidArbitraryStringException> {
+          Age.encrypt(listOf(recipient(listOf(stanza))), ByteArrayInputStream(ByteArray(0)))
+        }
+      }
+    }
+  }
+
+  @Test
+  fun encryptRejectsCustomRecipientWithMixedScryptStanzas() {
+    val scrypt = AgeStanza("scrypt", emptyList(), ByteArray(0))
+    val other = AgeStanza("other", emptyList(), ByteArray(0))
+    for (stanzas in listOf(listOf(scrypt, other), listOf(other, scrypt), listOf(scrypt, scrypt))) {
+      val recipient =
+        object : Recipient {
+          override fun wrap(fileKey: ByteArray): List<AgeStanza> = stanzas
+        }
+      assertThrows<InvalidScryptRecipientException> {
+        Age.encrypt(listOf(recipient), ByteArrayInputStream(ByteArray(0)))
+      }
+    }
+    val recipients =
+      listOf(scrypt, other).map { stanza ->
+        object : Recipient {
+          override fun wrap(fileKey: ByteArray): List<AgeStanza> = listOf(stanza)
+        }
+      }
+    assertThrows<InvalidScryptRecipientException> {
+      Age.encrypt(recipients, ByteArrayInputStream(ByteArray(0)))
     }
   }
 

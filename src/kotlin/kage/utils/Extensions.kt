@@ -57,6 +57,8 @@ internal fun InputStream.readFully(dst: ByteArray): Int {
 
 internal class LineTooLongException : Exception()
 
+internal class UnterminatedLineException : Exception()
+
 internal class HeaderByteBudget(private val maxBytes: Int) {
   private var consumed = 0
 
@@ -71,6 +73,7 @@ internal class HeaderTooLargeException : Exception()
 internal fun BufferedInputStream.readLine(
   maxBytes: Int = Int.MAX_VALUE,
   budget: HeaderByteBudget? = null,
+  requireNewline: Boolean = false,
 ): String? {
   val baos = ByteArrayOutputStream(minOf(maxBytes, 256))
 
@@ -86,6 +89,9 @@ internal fun BufferedInputStream.readLine(
     if (r != -1) {
       if (baos.size() == maxBytes) throw LineTooLongException()
       baos.write(r)
-    } else if (baos.size() > 0) return baos.toByteArray().decodeToString() else return null
+    } else if (baos.size() > 0) {
+      if (requireNewline) throw UnterminatedLineException()
+      return baos.toByteArray().decodeToString()
+    } else return null
   }
 }

@@ -12,6 +12,19 @@ import org.junit.jupiter.api.assertThrows
 
 class ArmorOutputStreamTest {
   @Test
+  fun footerHasLineEndingForEmptyAndNonEmptyOutput() {
+    for (data in listOf(ByteArray(0), "payload".toByteArray(), ByteArray(48))) {
+      val destination = ByteArrayOutputStream()
+      ArmorOutputStream(destination).use { it.write(data) }
+      val encoded = destination.toByteArray()
+      assertThat(encoded.decodeToString()).endsWith("${ArmorInputStream.FOOTER}\n")
+      assertThat(ArmorInputStream(encoded.inputStream()).readBytes()).isEqualTo(data)
+      assertThat(ArmorInputStream(encoded.copyOf(encoded.size - 1).inputStream()).readBytes())
+        .isEqualTo(data)
+    }
+  }
+
+  @Test
   fun closeAfterRejectedWriteEmitsEmptyArmorLine() {
     val destination = ByteArrayOutputStream()
     val stream = ArmorOutputStream(destination)
@@ -21,6 +34,6 @@ class ArmorOutputStreamTest {
     stream.close()
 
     assertThat(destination.toString())
-      .isEqualTo("${ArmorInputStream.HEADER}\n\n${ArmorInputStream.FOOTER}")
+      .isEqualTo("${ArmorInputStream.HEADER}\n\n${ArmorInputStream.FOOTER}\n")
   }
 }

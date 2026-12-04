@@ -373,7 +373,7 @@ public object Age {
       val (s, l) = wrapWithLabels(recipient, fileKey)
       val sorted = l.sorted()
       if (recipient !is ScryptRecipient) hasNonScryptRecipient = true
-      stanzas.addAll(s)
+      stanzas.addAll(s.map { AgeStanza(it.type, it.args.toList(), it.body.copyOf()) })
       if (idx == 0) {
         labels = sorted
         continue
@@ -381,6 +381,12 @@ public object Age {
       if (labels != sorted) {
         throw InvalidScryptRecipientException("incompatible scrypt recipients")
       }
+    }
+
+    if (stanzas.isEmpty()) throw NoRecipientsException("No recipient stanzas produced")
+    stanzas.forEach { it.validateTokens() }
+    if (stanzas.size != 1 && stanzas.any { it.type == ScryptRecipient.SCRYPT_STANZA_TYPE }) {
+      throw InvalidScryptRecipientException("an scrypt stanza must be the only recipient")
     }
 
     // All recipients have the same labels after the compatibility check above.

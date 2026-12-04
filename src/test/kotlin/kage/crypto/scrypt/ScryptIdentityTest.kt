@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import kage.Age
 import kage.crypto.scrypt.ScryptIdentity
 import kage.crypto.scrypt.ScryptRecipient
+import kage.errors.IncorrectIdentityException
 import kage.errors.ScryptIdentityException
 import kage.format.AgeStanza
 import org.junit.jupiter.api.Test
@@ -30,6 +31,18 @@ class ScryptIdentityTest {
 
     val exception = assertThrows<ScryptIdentityException> { identity.unwrap(listOf(stanza)) }
     assertThat(exception.message).contains("failed to parse scrypt salt")
+  }
+
+  @Test
+  fun rejectsScryptMixedWithOtherStanzas() {
+    val identity = ScryptIdentity("mypass".toByteArray())
+    val scrypt =
+      ScryptRecipient("mypass".toByteArray(), workFactor = 2).wrap(ByteArray(16)).single()
+    val other = AgeStanza("other", emptyList(), ByteArray(0))
+    for (stanzas in listOf(listOf(scrypt, other), listOf(other, scrypt), listOf(scrypt, scrypt))) {
+      assertThrows<ScryptIdentityException> { identity.unwrap(stanzas) }
+    }
+    assertThrows<IncorrectIdentityException> { identity.unwrap(listOf(other, other)) }
   }
 
   @Test

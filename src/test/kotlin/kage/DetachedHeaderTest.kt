@@ -13,6 +13,7 @@ import kage.crypto.stream.ArmorOutputStream
 import kage.crypto.x25519.X25519Identity
 import kage.errors.IncorrectHMACException
 import kage.errors.IncorrectIdentityException
+import kage.errors.InvalidFooterException
 import kage.errors.NoIdentitiesException
 import kage.format.AgeHeader
 import kage.format.AgeStanza
@@ -57,6 +58,20 @@ class DetachedHeaderTest {
     )
 
     assertThat(decrypted.toByteArray().decodeToString()).isEqualTo("this is my file")
+  }
+
+  @Test
+  fun detachedHeaderRejectsUnterminatedOrWrongLengthMac() {
+    val identity = X25519Identity.new()
+    val header = Age.extractHeader(ByteArrayInputStream(encrypt(identity, "payload")))
+    val unterminated = header.copyOf(header.size - 1)
+    assertThrows<InvalidFooterException> { Age.decryptHeader(unterminated, listOf(identity)) }
+    assertThrows<InvalidFooterException> { Age.extractHeader(ByteArrayInputStream(unterminated)) }
+    val shortMac = header.decodeToString().substringBeforeLast("--- ") + "--- AAAA\n"
+    assertThrows<InvalidFooterException> { Age.extractHeader(shortMac.byteInputStream()) }
+    assertThrows<InvalidFooterException> {
+      Age.decryptHeader(shortMac.toByteArray(), listOf(identity))
+    }
   }
 
   @Test

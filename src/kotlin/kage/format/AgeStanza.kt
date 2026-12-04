@@ -62,6 +62,14 @@ public class AgeStanza(
     return result
   }
 
+  internal fun validateTokens() {
+    for (token in listOf(type) + args) {
+      if (!isValidArbitraryString(token)) {
+        throw InvalidArbitraryStringException("Argument: '$token' is not a valid arbitrary string")
+      }
+    }
+  }
+
   internal fun serializedSize(): Int {
     val recipientLineBytes = 3 + type.length + args.sumOf { it.length + 1 } + 1
     val encodedLength = (body.size * 4 + 2) / 3
