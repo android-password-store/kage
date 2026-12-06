@@ -8,6 +8,7 @@ package kage.crypto.scrypt
 import java.security.SecureRandom
 import kage.Recipient
 import kage.RecipientWithLabels
+import kage.crypto.mlkem.MlKem768X25519Recipient
 import kage.crypto.stream.ChaCha20Poly1305
 import kage.crypto.stream.ChaCha20Poly1305.KEY_LENGTH
 import kage.format.AgeStanza
@@ -56,17 +57,18 @@ constructor(private val password: ByteArray, private val workFactor: Int = DEFAU
   }
 
   /**
-   * Encrypts [fileKey] and returns the stanza with a random security label.
+   * Encrypts [fileKey] and returns the stanza with a random security label and the `postquantum`
+   * label. The random label keeps a passphrase recipient from being mixed with any other recipient.
    *
    * @param fileKey file key to encrypt
-   * @return recipient stanza and its security label
+   * @return recipient stanza and its security labels
    */
   override fun wrapWithLabels(fileKey: ByteArray): Pair<List<AgeStanza>, List<String>> {
     val stanzas = wrap(fileKey)
     val label = ByteArray(16)
     SecureRandom().nextBytes(label)
 
-    return Pair(stanzas, listOf(label.encodeBase64()))
+    return Pair(stanzas, listOf(label.encodeBase64(), MlKem768X25519Recipient.POST_QUANTUM_LABEL))
   }
 
   public companion object {
