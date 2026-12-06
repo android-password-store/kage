@@ -9,52 +9,73 @@ import at.favre.lib.hkdf.HKDF
 import kage.crypto.stream.ChaCha20Poly1305
 
 /**
- * RFC 9180 HPKE in base mode, restricted to the single cipher suite the age MLKEM768-X25519
- * recipient type uses: MLKEM768-X25519 / HKDF-SHA256 / ChaCha20Poly1305.
+ * RFC 9180 HPKE in base mode, for the age recipient types that use HKDF-SHA256 and ChaCha20Poly1305
+ * with the MLKEM768-X25519 or DHKEM(P-256) KEM.
  *
  * age seals exactly one message per stanza, so the sequence number is always zero and the base
  * nonce is used as-is.
  */
 internal object Hpke {
   private const val VERSION_LABEL = "HPKE-v1"
-  private const val KEM_ID = 0x647a
+  internal const val MLKEM768_X25519_KEM_ID = 0x647a
+  internal const val P256_KEM_ID = 0x0010
   private const val KDF_ID = 0x0001
   private const val AEAD_ID = 0x0003
   private const val MODE_BASE: Byte = 0x00
 
-  private val SUITE_ID =
-    "HPKE".toByteArray().plus(bigEndian(KEM_ID)).plus(bigEndian(KDF_ID)).plus(bigEndian(AEAD_ID))
-
-  fun seal(sharedSecret: ByteArray, info: ByteArray, plainText: ByteArray): ByteArray {
-    val (key, nonce) = keySchedule(sharedSecret, info)
+  fun seal(
+    sharedSecret: ByteArray,
+    info: ByteArray,
+    plainText: ByteArray,
+    kemId: Int = MLKEM768_X25519_KEM_ID,
+  ): ByteArray {
+    val (key, nonce) = keySchedule(sharedSecret, info, suiteId(kemId))
     return ChaCha20Poly1305.encrypt(key, nonce, plainText, 0, plainText.size)
   }
 
-  fun open(sharedSecret: ByteArray, info: ByteArray, cipherText: ByteArray): ByteArray {
-    val (key, nonce) = keySchedule(sharedSecret, info)
+  fun open(
+    sharedSecret: ByteArray,
+    info: ByteArray,
+    cipherText: ByteArray,
+    kemId: Int = MLKEM768_X25519_KEM_ID,
+  ): ByteArray {
+    val (key, nonce) = keySchedule(sharedSecret, info, suiteId(kemId))
     val out = ByteArray(cipherText.size - ChaCha20Poly1305.MAC_SIZE)
     ChaCha20Poly1305.decrypt(key, nonce, cipherText, 0, cipherText.size, out, 0)
     return out
   }
 
-  private fun keySchedule(sharedSecret: ByteArray, info: ByteArray): Pair<ByteArray, ByteArray> {
-    val pskIdHash = labeledExtract(null, "psk_id_hash", ByteArray(0))
-    val infoHash = labeledExtract(null, "info_hash", info)
+  private fun suiteId(kemId: Int): ByteArray =
+    "HPKE".toByteArray().plus(bigEndian(kemId)).plus(bigEndian(KDF_ID)).plus(bigEndian(AEAD_ID))
+
+  private fun keySchedule(
+    sharedSecret: ByteArray,
+    info: ByteArray,
+    suite: ByteArray,
+  ): Pair<ByteArray, ByteArray> {
+    val pskIdHash = labeledExtract(suite, null, "psk_id_hash", ByteArray(0))
+    val infoHash = labeledExtract(suite, null, "info_hash", info)
     val context = byteArrayOf(MODE_BASE).plus(pskIdHash).plus(infoHash)
 
-    val secret = labeledExtract(sharedSecret, "secret", ByteArray(0))
+    val secret = labeledExtract(suite, sharedSecret, "secret", ByteArray(0))
 
     return Pair(
-      labeledExpand(secret, "key", context, ChaCha20Poly1305.KEY_LENGTH),
-      labeledExpand(secret, "base_nonce", context, ChaCha20Poly1305.NONCE_LENGTH),
+      labeledExpand(suite, secret, "key", context, ChaCha20Poly1305.KEY_LENGTH),
+      labeledExpand(suite, secret, "base_nonce", context, ChaCha20Poly1305.NONCE_LENGTH),
     )
   }
 
-  private fun labeledExtract(salt: ByteArray?, label: String, ikm: ByteArray): ByteArray =
+  internal fun labeledExtract(
+    suite: ByteArray,
+    salt: ByteArray?,
+    label: String,
+    ikm: ByteArray,
+  ): ByteArray =
     HKDF.fromHmacSha256()
-      .extract(salt, VERSION_LABEL.toByteArray().plus(SUITE_ID).plus(label.toByteArray()).plus(ikm))
+      .extract(salt, VERSION_LABEL.toByteArray().plus(suite).plus(label.toByteArray()).plus(ikm))
 
-  private fun labeledExpand(
+  internal fun labeledExpand(
+    suite: ByteArray,
     prk: ByteArray,
     label: String,
     info: ByteArray,
@@ -65,7 +86,7 @@ internal object Hpke {
         prk,
         bigEndian(length)
           .plus(VERSION_LABEL.toByteArray())
-          .plus(SUITE_ID)
+          .plus(suite)
           .plus(label.toByteArray())
           .plus(info),
         length,
