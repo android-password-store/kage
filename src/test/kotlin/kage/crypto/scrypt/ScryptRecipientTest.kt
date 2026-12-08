@@ -54,6 +54,7 @@ class ScryptRecipientTest {
     val unwrappedKey = identity.unwrap(listOf(stanzas.first()))
 
     assertThat(fileKey).asList().containsExactlyElementsIn(unwrappedKey.asList())
-    assertThat(labels).isNotEmpty()
+    assertThat(labels).hasSize(2)
+    assertThat(labels).contains("postquantum")
   }
 }
