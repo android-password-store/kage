@@ -44,6 +44,10 @@ public class AgeHeader(public val recipients: List<AgeStanza>, public val mac: B
   }
 
   internal fun writeWithoutMac(writer: BufferedWriter) {
+    if (recipients.size > MAX_RECIPIENT_STANZAS)
+      throw InvalidRecipientException(
+        "too many recipient stanzas: maximum is $MAX_RECIPIENT_STANZAS"
+      )
     writer.write(VERSION_LINE)
     writer.writeNewLine()
     for (recipient in recipients) {
@@ -82,6 +86,7 @@ public class AgeHeader(public val recipients: List<AgeStanza>, public val mac: B
 
     private const val MAX_HEADER_LINE_BYTES = 64 * 1024
     internal const val MAX_HEADER_BYTES = 16 * 1024 * 1024
+    internal const val MAX_RECIPIENT_STANZAS = 1024
 
     private fun readHeaderLine(
       reader: BufferedInputStream,
@@ -133,6 +138,10 @@ public class AgeHeader(public val recipients: List<AgeStanza>, public val mac: B
         reader.reset()
 
         if (prefix.startsWith(RECIPIENT_PREFIX)) {
+          if (recipientList.size == MAX_RECIPIENT_STANZAS)
+            throw InvalidRecipientException(
+              "header contains more than $MAX_RECIPIENT_STANZAS recipient stanzas"
+            )
           val stanza = AgeStanza.parse(reader, budget)
           recipientList.add(stanza)
         } else if (prefix.startsWith(FOOTER_PREFIX)) {
