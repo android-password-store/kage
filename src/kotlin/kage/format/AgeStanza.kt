@@ -137,6 +137,8 @@ public class AgeStanza(
      * ->(RECIPIENT_PREFIX) X25519(TYPE_NAME) 8hWaIUmk67IuRZ41zMk2V9f/w3f5qUnXLL7MGPA+zE8(ARGUMENTS)
      */
     private const val MAX_LINE_BYTES = 64 * 1024
+    // The type plus up to 128 arguments, as in age's splitArgs.
+    private const val MAX_LINE_TOKENS = 129
     internal const val MAX_STANZA_BODY_BYTES = 1024 * 1024
 
     private fun readHeaderLine(
@@ -157,6 +159,8 @@ public class AgeStanza(
 
       if (prefix != RECIPIENT_PREFIX)
         throw InvalidRecipientException("Recipient line does not start with '->': $recipientLine")
+      if (args.size > MAX_LINE_TOKENS)
+        throw InvalidRecipientException("Recipient line has too many arguments")
       if (args.isEmpty())
         throw InvalidRecipientException("Recipient line does not contain any type: $recipientLine")
 
