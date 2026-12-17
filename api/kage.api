@@ -146,6 +146,16 @@ public final class kage/crypto/stream/SeekableDecrypt {
 	public final fun readAt ([BJ)I
 }
 
+public final class kage/crypto/tag/P256TagRecipient : kage/Recipient {
+	public static final field Companion Lkage/crypto/tag/P256TagRecipient$Companion;
+	public fun <init> ([B)V
+	public fun wrap ([B)Ljava/util/List;
+}
+
+public final class kage/crypto/tag/P256TagRecipient$Companion {
+	public final fun decode (Ljava/lang/String;)Lkage/crypto/tag/P256TagRecipient;
+}
+
 public final class kage/crypto/x25519/X25519 {
 	public static final field INSTANCE Lkage/crypto/x25519/X25519;
 	public final fun scalarMult ([B[B)[B
